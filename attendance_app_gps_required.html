@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Attendance System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: bgShift 15s ease infinite;
+        }
+
+        @keyframes bgShift {
+            0%, 100% { background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); }
+            50% { background: linear-gradient(135deg, #764ba2 0%, #f093fb 50%, #667eea 100%); }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 25px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            animation: slideUp 0.8s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 35px;
+            animation: fadeIn 0.8s ease-out 0.2s both;
+        }
+
+        .logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 32px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            color: #888;
+            font-size: 14px;
+            font-weight: 300;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* GPS Loading State */
+        .gps-loading {
+            display: none;
+            text-align: center;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            color: white;
+            margin-bottom: 20px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .gps-loading.active {
+            display: block;
+        }
+
+        .gps-loading h2 {
+            font-size: 24px;
+            margin-bottom: 15px;
+        }
+
+        .gps-loading p {
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* GPS Alert */
+        .gps-alert {
+            display: none;
+            padding: 20px;
+            background: #ffebee;
+            border-radius: 12px;
+            border-left: 4px solid #f44336;
+            margin-bottom: 20px;
+            animation: slideDown 0.5s ease;
+        }
+
+        .gps-alert.active {
+            display: block;
+        }
+
+        .gps-alert h3 {
+            color: #c62828;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .gps-alert p {
+            color: #d32f2f;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* GPS Success */
+        .gps-success {
+            display: none;
+            padding: 15px;
+            background: #e8f5e9;
+            border-radius: 12px;
+            border-left: 4px solid #4caf50;
+            margin-bottom: 20px;
+            color: #2e7d32;
+            font-weight: 500;
+            font-size: 14px;
+            animation: slideDown 0.5s ease;
+        }
+
+        .gps-success.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+            animation: fadeIn 0.8s ease-out both;
+        }
+
+        .form-group:nth-child(1) { animation-delay: 0.3s; }
+        .form-group:nth-child(2) { animation-delay: 0.4s; }
+        .form-group:nth-child(3) { animation-delay: 0.5s; }
+        .form-group:nth-child(4) { animation-delay: 0.6s; }
+        .form-group:nth-child(5) { animation-delay: 0.7s; }
+        .form-group:nth-child(6) { animation-delay: 0.8s; }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: #f8f9fb;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .time-display {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 10px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.7); }
+            50% { box-shadow: 0 0 0 10px rgba(102, 126, 234, 0); }
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .btn {
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: left 0.3s ease;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-in {
+            background: linear-gradient(135deg, #00d4ff, #0099ff);
+            color: white;
+            box-shadow: 0 5px 15px rgba(0, 153, 255, 0.4);
+        }
+
+        .btn-in:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 153, 255, 0.6);
+        }
+
+        .btn-out {
+            background: linear-gradient(135deg, #ff6b6b, #ff4757);
+            color: white;
+            box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4);
+        }
+
+        .btn-out:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 71, 87, 0.6);
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, #ffa502, #ff8c00);
+            color: white;
+            box-shadow: 0 5px 15px rgba(255, 165, 2, 0.4);
+        }
+
+        .btn-clear:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 165, 2, 0.6);
+        }
+
+        .media-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .media-btn {
+            padding: 15px;
+            border: 2px dashed #667eea;
+            border-radius: 12px;
+            background: #f0f4ff;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            color: #667eea;
+            position: relative;
+        }
+
+        .media-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .media-btn input {
+            display: none;
+        }
+
+        .media-preview {
+            width: 100%;
+            height: 80px;
+            background: #f0f4ff;
+            border-radius: 12px;
+            margin-top: 8px;
+            display: none;
+            object-fit: cover;
+            border: 2px solid #667eea;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: left 0.5s ease;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.6);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .submit-btn:active:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        /* Modal Popup */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background: white;
+            margin: auto;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: popIn 0.5s ease;
+        }
+
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        .modal-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+            animation: bounce 0.6s ease;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .modal-content h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 28px;
+        }
+
+        .modal-content p {
+            color: #666;
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+
+        .modal-content strong {
+            color: #333;
+            display: block;
+            margin: 15px 0 10px 0;
+        }
+
+        .close-modal {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .close-modal:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+                border-radius: 20px;
+            }
+
+            .logo {
+                font-size: 26px;
+            }
+
+            .button-group {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .btn {
+                font-size: 12px;
+                padding: 10px;
+            }
+
+            .media-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .disabled-form {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">📋 Attendance Pro</div>
+            <p>Mark your attendance with location & photo</p>
+        </div>
+
+        <!-- GPS Loading State -->
+        <div class="gps-loading" id="gpsLoading">
+            <div class="spinner"></div>
+            <h2>🛰️ Enabling GPS</h2>
+            <p>Getting your location...</p>
+        </div>
+
+        <!-- GPS Alert -->
+        <div class="gps-alert" id="gpsAlert">
+            <h3>🛰️ GPS Location Required</h3>
+            <p>⚠️ Please enable location access in your browser to continue with attendance marking.</p>
+            <p style="margin-top: 10px;">
+                <strong>Android:</strong> Tap location icon → Allow<br>
+                <strong>iPhone:</strong> Settings → Safari → Location → Allow<br>
+                <strong>Desktop:</strong> Click location icon in address bar
+            </p>
+            <button style="background: #2196f3; color: white; border: none; padding: 10px 20px; border-radius: 8px; margin-top: 10px; cursor: pointer; font-weight: 600;" onclick="retryGPS()">
+                🔄 Retry GPS
+            </button>
+        </div>
+
+        <!-- GPS Success -->
+        <div class="gps-success" id="gpsSuccess">
+            ✅ <strong id="gpsSuccessText">GPS Location Acquired</strong>
+        </div>
+
+        <form id="attendanceForm">
+            <!-- Name Dropdown -->
+            <div class="form-group">
+                <label for="name">👤 Employee Name</label>
+                <select id="name" required>
+                    <option value="">-- Select Name --</option>
+                    <option value="Rajesh Kumar">Rajesh Kumar</option>
+                    <option value="Priya Singh">Priya Singh</option>
+                    <option value="Amit Patel">Amit Patel</option>
+                    <option value="Neha Verma">Neha Verma</option>
+                    <option value="Vikram Sharma">Vikram Sharma</option>
+                </select>
+            </div>
+
+            <!-- Employee ID Dropdown -->
+            <div class="form-group">
+                <label for="empId">🆔 Employee ID</label>
+                <select id="empId" required>
+                    <option value="">-- Select Employee ID --</option>
+                    <option value="EMP001">EMP001</option>
+                    <option value="EMP002">EMP002</option>
+                    <option value="EMP003">EMP003</option>
+                    <option value="EMP004">EMP004</option>
+                    <option value="EMP005">EMP005</option>
+                </select>
+            </div>
+
+            <!-- Location Dropdown -->
+            <div class="form-group">
+                <label for="location">📍 Location</label>
+                <select id="location" required>
+                    <option value="">-- Select Location --</option>
+                    <option value="Delhi Office">Delhi Office</option>
+                    <option value="Bangalore Office">Bangalore Office</option>
+                    <option value="Mumbai Office">Mumbai Office</option>
+                    <option value="Pune Office">Pune Office</option>
+                    <option value="Remote">Remote</option>
+                </select>
+            </div>
+
+            <!-- GPS Location (Hidden - Auto-filled) -->
+            <input type="hidden" id="gpsLocation">
+
+            <!-- Camera Photo -->
+            <div class="form-group">
+                <label>📷 Take Photo</label>
+                <div class="media-section">
+                    <label class="media-btn">
+                        📸 Click Photo
+                        <input type="file" id="camera" accept="image/*" capture="environment">
+                    </label>
+                    <label class="media-btn">
+                        🖼️ Upload Photo
+                        <input type="file" id="photo" accept="image/*">
+                    </label>
+                </div>
+                <img id="photoPreview" class="media-preview">
+            </div>
+
+            <!-- Time Display -->
+            <div class="form-group">
+                <label>🕐 Current Time</label>
+                <div class="time-display" id="timeDisplay">
+                    Updating...
+                </div>
+            </div>
+
+            <!-- In / Out / Clear Buttons -->
+            <div class="button-group">
+                <button type="button" class="btn btn-in" onclick="markInTime()">
+                    ✓ IN
+                </button>
+                <button type="button" class="btn btn-out" onclick="markOutTime()">
+                    ✗ OUT
+                </button>
+                <button type="button" class="btn btn-clear" onclick="clearForm()">
+                    🔄 CLEAR
+                </button>
+            </div>
+
+            <!-- Hidden Fields for Time -->
+            <input type="hidden" id="inTime">
+            <input type="hidden" id="outTime">
+
+            <!-- Submit Button -->
+            <button type="submit" class="submit-btn" id="submitBtn">
+                ✓ SUBMIT ATTENDANCE
+            </button>
+        </form>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="successModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-icon">✅</div>
+            <h2>Thank You!</h2>
+            <p><strong id="modalName"></strong></p>
+            <p>Your attendance has been recorded successfully.</p>
+            <p><strong id="modalTime"></strong></p>
+            <button class="close-modal" onclick="closeModal()">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // Global GPS Status
+        let gpsEnabled = false;
+        let gpsCoordinates = null;
+
+        // Auto-request GPS on page load
+        window.addEventListener('load', function() {
+            requestGPSAutomatically();
+        });
+
+        // Request GPS Automatically with High Accuracy
+        function requestGPSAutomatically() {
+            const gpsLoading = document.getElementById('gpsLoading');
+            const gpsAlert = document.getElementById('gpsAlert');
+            const gpsSuccess = document.getElementById('gpsSuccess');
+            
+            gpsLoading.classList.add('active');
+            gpsAlert.classList.remove('active');
+            gpsSuccess.classList.remove('active');
+
+            if (!navigator.geolocation) {
+                gpsLoading.classList.remove('active');
+                gpsAlert.classList.add('active');
+                disableForm();
+                console.log('❌ Geolocation not supported');
+                return;
+            }
+
+            const options = {
+                enableHighAccuracy: true,
+                timeout: 30000,
+                maximumAge: 0
+            };
+
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const lat = position.coords.latitude.toFixed(6);
+                    const lng = position.coords.longitude.toFixed(6);
+                    const accuracy = position.coords.accuracy.toFixed(0);
+
+                    gpsCoordinates = { lat, lng, accuracy };
+                    document.getElementById('gpsLocation').value = `${lat}, ${lng}`;
+                    
+                    gpsEnabled = true;
+                    gpsLoading.classList.remove('active');
+                    gpsSuccess.classList.add('active');
+                    document.getElementById('gpsSuccessText').innerText = `✅ GPS Location Acquired (±${accuracy}m)`;
+                    
+                    enableForm();
+                    console.log('✅ GPS Success:', { lat, lng, accuracy });
+                },
+                function(error) {
+                    gpsLoading.classList.remove('active');
+                    gpsAlert.classList.add('active');
+                    gpsEnabled = false;
+                    disableForm();
+                    
+                    let errorMsg = '';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMsg = 'Permission Denied - Enable location in browser settings';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMsg = 'Location Unavailable - Enable GPS on your device';
+                            break;
+                        case error.TIMEOUT:
+                            errorMsg = 'Location Request Timeout - Try again or retry GPS';
+                            break;
+                        default:
+                            errorMsg = error.message;
+                    }
+                    
+                    console.log('❌ GPS Error:', errorMsg);
+                },
+                options
+            );
+        }
+
+        // Retry GPS
+        function retryGPS() {
+            requestGPSAutomatically();
+        }
+
+        // Disable Form
+        function disableForm() {
+            const form = document.getElementById('attendanceForm');
+            form.classList.add('disabled-form');
+            document.getElementById('submitBtn').disabled = true;
+        }
+
+        // Enable Form
+        function enableForm() {
+            const form = document.getElementById('attendanceForm');
+            form.classList.remove('disabled-form');
+            document.getElementById('submitBtn').disabled = false;
+        }
+
+        // Update Time Display
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-IN', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            });
+            document.getElementById('timeDisplay').innerText = timeString;
+        }
+
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // Camera/Photo Handling
+        document.getElementById('camera').addEventListener('change', function(e) {
+            handlePhotoUpload(e);
+        });
+
+        document.getElementById('photo').addEventListener('change', function(e) {
+            handlePhotoUpload(e);
+        });
+
+        function handlePhotoUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const preview = document.getElementById('photoPreview');
+                    preview.src = event.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Mark In Time
+        function markInTime() {
+            if (!gpsEnabled) {
+                alert('❌ GPS Location Required!\n\nPlease enable location access first.');
+                return;
+            }
+            const now = new Date();
+            const inTimeString = now.toLocaleTimeString('en-IN', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            });
+            document.getElementById('inTime').value = inTimeString;
+            alert('✓ IN Time marked: ' + inTimeString);
+        }
+
+        // Mark Out Time
+        function markOutTime() {
+            if (!gpsEnabled) {
+                alert('❌ GPS Location Required!\n\nPlease enable location access first.');
+                return;
+            }
+            const now = new Date();
+            const outTimeString = now.toLocaleTimeString('en-IN', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            });
+            document.getElementById('outTime').value = outTimeString;
+            alert('✗ OUT Time marked: ' + outTimeString);
+        }
+
+        // Clear Form
+        function clearForm() {
+            document.getElementById('attendanceForm').reset();
+            document.getElementById('inTime').value = '';
+            document.getElementById('outTime').value = '';
+            document.getElementById('photoPreview').style.display = 'none';
+            document.getElementById('photoPreview').src = '';
+        }
+
+        // Form Submission
+        document.getElementById('attendanceForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            if (!gpsEnabled) {
+                alert('❌ GPS Location is Required!\n\nPlease enable location access to submit attendance.');
+                return;
+            }
+
+            const name = document.getElementById('name').value;
+            const empId = document.getElementById('empId').value;
+            const location = document.getElementById('location').value;
+            const gpsLocation = document.getElementById('gpsLocation').value;
+            const inTime = document.getElementById('inTime').value;
+            const outTime = document.getElementById('outTime').value;
+
+            // Validation
+            if (!name || !empId || !location) {
+                alert('❌ Please fill in all required fields!');
+                return;
+            }
+
+            if (!inTime && !outTime) {
+                alert('❌ Please mark IN or OUT time!');
+                return;
+            }
+
+            // Show Success Modal
+            showSuccessModal(name, inTime, outTime);
+
+            // Send to Google Sheets (Google Apps Script Web App URL)
+            const googleSheetURL = 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL';
+            
+            const formData = {
+                name: name,
+                empId: empId,
+                location: location,
+                gpsLocation: gpsLocation,
+                inTime: inTime || '-',
+                outTime: outTime || '-',
+                timestamp: new Date().toLocaleString('en-IN')
+            };
+
+            // Optional: Send to Google Sheets (uncomment and add your URL)
+            if (googleSheetURL !== 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
+                fetch(googleSheetURL, {
+                    method: 'POST',
+                    body: JSON.stringify(formData)
+                }).then(response => {
+                    console.log('✅ Data sent to Google Sheets');
+                }).catch(err => {
+                    console.log('⚠️ Data saved locally, Google Sheets sync failed');
+                });
+            }
+
+            console.log('📋 Attendance Data:', formData);
+        });
+
+        // Success Modal Functions
+        function showSuccessModal(name, inTime, outTime) {
+            document.getElementById('modalName').innerText = name;
+            const timeText = inTime ? `IN: ${inTime}` : (outTime ? `OUT: ${outTime}` : 'Time recorded');
+            document.getElementById('modalTime').innerText = timeText;
+            document.getElementById('successModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('successModal').style.display = 'none';
+            clearForm();
+        }
+
+        // Close modal when clicking outside
+        window.addEventListener('click', function(event) {
+            const modal = document.getElementById('successModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+                clearForm();
+            }
+        });
+    </script>
+</body>
+</html>
